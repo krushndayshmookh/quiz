@@ -689,7 +689,8 @@ function setupSocketIO(httpServer: any, adminPassword: string) {
 
 export default defineNitroPlugin((nitroApp: any) => {
   const config = useRuntimeConfig()
-  const adminPassword = (config.adminPassword as string) || 'admin'
+  // ADMIN_PASSWORD from the runtime environment wins over the value baked in at build time.
+  const adminPassword = process.env.ADMIN_PASSWORD || (config.adminPassword as string) || 'admin'
 
   // 'listen:node' provides the raw Node HTTP server (Nitro 2.x / Nuxt 3.10+, works in dev + prod)
   nitroApp.hooks.hook('listen:node', (server: any) => {

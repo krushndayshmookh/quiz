@@ -29,3 +29,7 @@ public/results/*.csv
 
 # OS
 Thumbs.db
+
+# Deploy secrets (scripts/deploy.sh reads secrets/quiz.env)
+secrets/*
+!secrets/quiz.env.example

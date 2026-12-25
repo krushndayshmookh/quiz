@@ -10,7 +10,8 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, message: 'Password required' })
   }
 
-  if (body.password !== config.adminPassword) {
+  // ADMIN_PASSWORD from the runtime environment wins over the value baked in at build time.
+  if (body.password !== (process.env.ADMIN_PASSWORD || config.adminPassword)) {
     throw createError({ statusCode: 401, message: 'Invalid password' })
   }
 
