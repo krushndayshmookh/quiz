@@ -235,6 +235,21 @@ function setupSocketIO(httpServer: any, adminPassword: string) {
   // ─── Connection ──────────────────────────────────────────────────────────────
 
   io.on('connection', (socket) => {
+    // Guard every handler: a missing payload or a thrown error must not take the process down.
+    const rawOn = socket.on.bind(socket)
+    socket.on = ((event: string, handler: (...args: any[]) => any) =>
+      rawOn(event, (...args: any[]) => {
+        if (args[0] === undefined || args[0] === null) args[0] = {}
+        try {
+          const result = handler(...args)
+          if (result && typeof result.catch === 'function') {
+            result.catch((err: unknown) => console.error(`[socket] ${event} failed`, err))
+          }
+        } catch (err) {
+          console.error(`[socket] ${event} failed`, err)
+        }
+      })) as typeof socket.on
+
     console.log('[socket] New connection:', socket.id)
 
     // ─── Admin handlers ───────────────────────────────────────────────────────
