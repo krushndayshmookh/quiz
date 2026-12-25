@@ -9,6 +9,7 @@ import {
   getFullLeaderboard,
   getSafeQuestion,
   getSafeQuestionForPlayer,
+  type Player,
   unshuffleAnswer,
   clearTimer,
   resetState,
@@ -488,10 +489,22 @@ function setupSocketIO(httpServer: any, adminPassword: string) {
 
     // ─── Player joins quiz ────────────────────────────────────────────────────
 
-    socket.on('player:join', ({ name }: { name: string }) => {
+    socket.on('player:join', ({ name, key }: { name: string; key?: string }) => {
       if (!name || typeof name !== 'string') return
       const trimmed = name.trim().slice(0, 32)
       if (!trimmed) return
+      // The device key tells a returning player from a second person with the same name.
+      const playerKey = typeof key === 'string' && key.length >= 8 && key.length <= 64 ? key : undefined
+      const nameTaken = (candidate: string, except?: Player) =>
+        [...state.players.values()].some(p => p !== except && p.name === candidate)
+      const uniqueName = (base: string, except?: Player) => {
+        if (!nameTaken(base, except)) return base
+        for (let i = 2; ; i++) {
+          const suffix = ` ${i}`
+          const candidate = base.slice(0, 32 - suffix.length) + suffix
+          if (!nameTaken(candidate, except)) return candidate
+        }
+      }
       console.log('[socket] player:join', { socketId: socket.id, name: trimmed, phase: state.phase })
       // Deduplicate - if this socket already joined with same name, skip
       const alreadyJoined = state.players.get(socket.id)
@@ -508,20 +521,37 @@ function setupSocketIO(httpServer: any, adminPassword: string) {
         return
       }
 
-      // Reconnect: same name, restore player
-      const existing = [...state.players.values()].find(p => p.name === trimmed)
-      if (existing) {
+      // Same socket, new name: rename the player instead of starting them over
+      if (alreadyJoined) {
+        alreadyJoined.name = uniqueName(trimmed, alreadyJoined)
+        if (playerKey) alreadyJoined.key = playerKey
+      }
+
+      // Reconnect: the same device (key) comes back on a new socket. Clients without a
+      // key (pages opened before this change) are still matched by name.
+      const existing = alreadyJoined
+        ? undefined
+        : playerKey
+          ? [...state.players.values()].find(p => p.key === playerKey)
+          : [...state.players.values()].find(p => p.name === trimmed && !p.key)
+      if (alreadyJoined) {
+        // nothing more to do
+      } else if (existing) {
         const oldId = existing.id
         state.players.delete(oldId)
         existing.id = socket.id
         existing.connected = true
+        if (existing.name !== trimmed) existing.name = uniqueName(trimmed, existing)
         state.players.set(socket.id, existing)
-        console.log('[socket] reconnect:', trimmed, 'old:', oldId, 'new:', socket.id)
+        console.log('[socket] reconnect:', existing.name, 'old:', oldId, 'new:', socket.id)
       } else {
         const isLateJoin = !state.allowLateJoin && state.phase !== 'lobby' && state.phase !== 'idle'
+        // A second person with a name already in use gets "Name 2", "Name 3", ...
+        const finalName = uniqueName(trimmed)
         state.players.set(socket.id, {
           id: socket.id,
-          name: trimmed,
+          name: finalName,
+          key: playerKey,
           score: 0,
           answers: {},
           answerTime: {},
@@ -531,7 +561,7 @@ function setupSocketIO(httpServer: any, adminPassword: string) {
           spectator: isLateJoin,
         })
         if (isLateJoin) {
-          console.log('[socket] late join — spectator:', trimmed)
+          console.log('[socket] late join — spectator:', finalName)
           socket.join('spectators')
         }
       }

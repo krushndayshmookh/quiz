@@ -88,6 +88,19 @@ const potentialScoreClass = computed(() => {
   return 'score-coral'
 })
 
+// Random id kept in this browser, so a reload or a phone waking up comes back as the
+// same player while a classmate with the same name stays a separate one.
+function playerKey(): string {
+  let key = localStorage.getItem('nst-player-key')
+  if (!key) {
+    key = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : Math.random().toString(36).slice(2) + Date.now().toString(36)
+    localStorage.setItem('nst-player-key', key)
+  }
+  return key
+}
+
 // ─── Socket setup ─────────────────────────────────────────────────────────────
 onMounted(async () => {
   const name = localStorage.getItem('nst-player-name')
@@ -99,6 +112,11 @@ onMounted(async () => {
   on('quiz:joined', (data: any) => {
     online.value = true
     everJoined.value = true
+    // The server adds a number when someone else already plays under this name
+    if (typeof data.name === 'string' && data.name && data.name !== playerName.value) {
+      playerName.value = data.name
+      localStorage.setItem('nst-player-name', data.name)
+    }
     if (typeof data.score === 'number') myScore.value = data.score
     phase.value = data.phase === 'idle' ? 'lobby' : (data.phase as any)
     mode.value = data.mode
@@ -298,7 +316,7 @@ onMounted(async () => {
   // Handle reconnection
   on('connect', () => {
     online.value = true
-    socketEmit('player:join', { name: playerName.value })
+    socketEmit('player:join', { name: playerName.value, key: playerKey() })
   })
   on('disconnect', () => { online.value = false })
   document.addEventListener('visibilitychange', onVisible)
@@ -306,7 +324,7 @@ onMounted(async () => {
   window.addEventListener('keydown', onEscape)
 
   // Join immediately (if already connected)
-  socketEmit('player:join', { name: playerName.value })
+  socketEmit('player:join', { name: playerName.value, key: playerKey() })
 })
 
 // A phone that slept may sit on a dead socket: reconnect as soon as the tab is visible again
@@ -398,7 +416,7 @@ function confirmChangeName() {
   localStorage.setItem('nst-player-name', trimmed)
   showChangeName.value = false
   // Re-join with new name
-  socketEmit('player:join', { name: trimmed })
+  socketEmit('player:join', { name: trimmed, key: playerKey() })
 }
 
 function confirmQuit() {

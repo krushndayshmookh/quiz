@@ -24,6 +24,8 @@ export type ShuffleMap = Record<number, number[]>
 export interface Player {
   id: string
   name: string
+  /** Random id kept in the player's browser; tells a reconnect from a namesake. */
+  key?: string
   score: number
   answers: Record<number, unknown>
   answerTime: Record<number, number>
