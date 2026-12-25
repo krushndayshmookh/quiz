@@ -8,8 +8,8 @@ useHead({ title: 'Join Quiz — NST Quiz' })
 
 function join() {
   const trimmed = name.value.trim()
-  if (!trimmed) { error.value = 'Please enter your name'; return }
-  if (trimmed.length > 32) { error.value = 'Name must be 32 characters or less'; return }
+  if (!trimmed) { error.value = 'Type your name to join'; return }
+  if (trimmed.length > 32) { error.value = 'Use 32 characters or fewer'; return }
   error.value = ''
   joining.value = true
   localStorage.setItem('nst-player-name', trimmed)
@@ -35,25 +35,29 @@ onMounted(() => {
           <i class="la la-bolt" />
         </div>
         <h1 class="join-title">NST Quiz</h1>
-        <p class="join-sub">Real-time classroom quiz</p>
+        <p class="join-sub">Enter your name to join the class quiz</p>
       </div>
 
       <!-- Form -->
       <div class="join-form">
-        <label class="join-label">
+        <label class="join-label" for="join-name">
           <i class="la la-user" /> Your Name
         </label>
         <input
           v-model="name"
           type="text"
           class="input input-xl"
-          placeholder="Enter your name..."
+          id="join-name"
+          placeholder="Your name"
           maxlength="32"
-          autocomplete="given-name"
+          autocomplete="name"
+          autocapitalize="words"
+          enterkeyhint="go"
+          :aria-invalid="error ? 'true' : undefined"
           autofocus
           @keydown="onKey"
         />
-        <p v-if="error" class="join-error animate__animated animate__shakeX">
+        <p v-if="error" class="join-error animate__animated animate__shakeX" role="alert">
           <i class="la la-exclamation-circle" /> {{ error }}
         </p>
 
@@ -91,6 +95,9 @@ onMounted(() => {
   padding: 2.5rem;
   width: 100%;
   max-width: 460px;
+}
+@media (max-width: 520px) {
+  .join-card { padding: 2rem 1.25rem; }
 }
 
 .join-header {
@@ -133,7 +140,7 @@ onMounted(() => {
 }
 
 .join-error {
-  color: var(--coral-dark);
+  color: var(--coral-ink);
   font-weight: 700;
   margin-top: 0.5rem;
   font-size: 0.9rem;
@@ -143,13 +150,16 @@ onMounted(() => {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.25rem;
   margin-top: 1.5rem;
-  padding-top: 1.5rem;
+  padding-top: 1rem;
   border-top: 2px solid rgba(30,30,46,0.1);
 }
 
 .join-link {
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border-radius: 10px;
   color: var(--mid);
   text-decoration: none;
   font-weight: 700;

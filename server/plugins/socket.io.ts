@@ -578,8 +578,19 @@ function setupSocketIO(httpServer: any, adminPassword: string) {
             total: state.quiz!.questions.length,
             timer: state.timerRemaining,
             locked: state.questionLocked,
+            // lets a rejoining player see that their answer is already in
+            answered: p.answers[state.currentQuestionIndex] !== undefined,
           })
         }
+      }
+
+      // Rejoining (reload, phone woke up) between questions or after the end: resend the standings
+      if (state.phase === 'leaderboard' && state.quiz?.mode !== 'classic') {
+        const lb = state.quiz?.mode === 'survival' ? getFullLeaderboard() : getLeaderboard()
+        socket.emit('quiz:leaderboard', { leaderboard: lb, questionIndex: state.currentQuestionIndex })
+      }
+      if (state.phase === 'ended' && state.quiz) {
+        socket.emit('quiz:ended', { leaderboard: getFullLeaderboard(), title: state.quiz.title, mode: state.quiz.mode, score: player.score })
       }
 
       broadcastPlayers()

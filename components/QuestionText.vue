@@ -74,7 +74,7 @@ function inlineParts(text: string) {
 /* Inline `code` span */
 .qt-inline-code {
   background: var(--purple-light);
-  color: var(--purple-dark);
+  color: var(--purple-ink);
   border: 2px solid var(--purple-dark);
   border-radius: 5px;
   padding: 0.05em 0.4em;

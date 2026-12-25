@@ -4,7 +4,7 @@ import type { SafeQuestion, LeaderboardEntry, PlayerInfo } from '~/composables/u
 useHead({ title: 'Playing — NST Quiz' })
 
 const router = useRouter()
-const { connect, on, off, emit: socketEmit } = useSocket()
+const { socket, connect, on, off, emit: socketEmit } = useSocket()
 const { fireConfetti, fireSideConfetti } = useConfetti()
 
 // ─── State ────────────────────────────────────────────────────────────────────
@@ -37,6 +37,9 @@ const hideScores = ref(false)
 const showQuitConfirm = ref(false)
 // Change name dialog
 const showChangeName = ref(false)
+// Connection state: phones drop the socket when they sleep or switch apps
+const online = ref(true)
+const everJoined = ref(false)
 const newNameInput = ref('')
 
 // Post-answer feedback (blitz/survival)
@@ -94,6 +97,9 @@ onMounted(async () => {
   await connect()
 
   on('quiz:joined', (data: any) => {
+    online.value = true
+    everJoined.value = true
+    if (typeof data.score === 'number') myScore.value = data.score
     phase.value = data.phase === 'idle' ? 'lobby' : (data.phase as any)
     mode.value = data.mode
     quizTitle.value = data.quizTitle ?? ''
@@ -117,6 +123,8 @@ onMounted(async () => {
     mode.value = data.mode
     quizTitle.value = data.title
     phase.value = 'question'
+    currentQuestion.value = null
+    currentQIndex.value = -1
     myAnswer.value = null
     hasAnswered.value = false
     revealedAnswer.value = null
@@ -144,6 +152,14 @@ onMounted(async () => {
 
   on('quiz:question', (data: any) => {
     console.log('[play] quiz:question received, index:', data.index, 'mode:', mode.value)
+    // The server re-sends the current question after a reconnect. If we are already on it,
+    // keep the answer on screen: it is locked in on the server and cannot be sent twice.
+    if (phase.value === 'question' && data.index === currentQIndex.value && currentQuestion.value) {
+      timerRemaining.value = data.timer
+      questionLocked.value = data.locked ?? false
+      if (data.answered) hasAnswered.value = true
+      return
+    }
     phase.value = 'question'
     currentQuestion.value = data.question
     currentQIndex.value = data.index
@@ -152,7 +168,8 @@ onMounted(async () => {
     timerMax.value = data.timer
     questionLocked.value = data.locked ?? false
     myAnswer.value = null
-    hasAnswered.value = false
+    // After a full reload the page no longer knows the answer, but the server does
+    hasAnswered.value = data.answered === true
     lastCorrect.value = null
     answerCount.value = 0
     answerTotal.value = 0
@@ -233,7 +250,8 @@ onMounted(async () => {
     // Score: prefer server-provided per-player score, then leaderboard, then submitAck
     const finalScore = data.score ?? me?.score ?? classicScore.value ?? myScore.value
 
-    localStorage.setItem('nst-review', JSON.stringify({
+    // After a reload mid-quiz the question list is gone; keep the review already saved rather than blanking it
+    if (reviewQuestions.length > 0) localStorage.setItem('nst-review', JSON.stringify({
       playerName: playerName.value,
       quizTitle: quizTitle.value,
       mode: mode.value,
@@ -279,14 +297,35 @@ onMounted(async () => {
 
   // Handle reconnection
   on('connect', () => {
+    online.value = true
     socketEmit('player:join', { name: playerName.value })
   })
+  on('disconnect', () => { online.value = false })
+  document.addEventListener('visibilitychange', onVisible)
+  window.addEventListener('online', onVisible)
+  window.addEventListener('keydown', onEscape)
 
   // Join immediately (if already connected)
   socketEmit('player:join', { name: playerName.value })
 })
 
+// A phone that slept may sit on a dead socket: reconnect as soon as the tab is visible again
+function onVisible() {
+  if (document.visibilityState !== 'visible') return
+  const s = socket.value
+  if (s && !s.connected) s.connect()
+}
+function onEscape(e: KeyboardEvent) {
+  if (e.key !== 'Escape') return
+  showChangeName.value = false
+  showQuitConfirm.value = false
+}
+
 onUnmounted(() => {
+  document.removeEventListener('visibilitychange', onVisible)
+  window.removeEventListener('online', onVisible)
+  window.removeEventListener('keydown', onEscape)
+  off('disconnect')
   off('connect')
   off('quiz:joined')
   off('quiz:loaded')
@@ -370,6 +409,9 @@ function confirmQuit() {
 
 <template>
   <div class="play-page">
+    <div v-if="!online && everJoined" class="conn-banner" role="status">
+      <i class="la la-spinner la-spin" /> Connection lost. Reconnecting...
+    </div>
     <!-- ─── CONNECTING ─── -->
     <div v-if="phase === 'connecting'" class="page-center">
       <div class="status-screen">
@@ -377,6 +419,7 @@ function confirmQuit() {
           <i class="la la-spinner la-spin la-3x" />
         </div>
         <h2>Connecting...</h2>
+        <p class="text-muted mt-1">Joining as {{ playerName }}</p>
       </div>
     </div>
 
@@ -387,7 +430,8 @@ function confirmQuit() {
           <div class="lobby-icon">
             <i class="la la-users la-3x" />
           </div>
-          <h2 class="mt-2">{{ quizTitle || 'Waiting for quiz...' }}</h2>
+          <p class="lobby-in mt-2"><i class="la la-check-circle" /> You're in</p>
+          <h2 class="lobby-title">{{ quizTitle || 'No quiz loaded yet' }}</h2>
           <div v-if="mode" class="mt-1">
             <span class="badge" :class="`badge-${mode === 'classic' ? 'sky' : mode === 'blitz' ? 'yellow' : 'coral'}`">
               <i :class="`la la-${mode === 'classic' ? 'graduation-cap' : mode === 'blitz' ? 'bolt' : 'shield-alt'}`" />
@@ -395,15 +439,15 @@ function confirmQuit() {
             </span>
           </div>
           <div class="player-name-row mt-3">
-            <i class="la la-user" />
-            <strong>{{ playerName }}</strong>
+            <span class="player-name-label">Playing as</span>
+            <strong class="player-name-value">{{ playerName }}</strong>
             <button class="btn btn-sm btn-ghost" @click="openChangeName">
-              <i class="la la-edit" /> Change
+              <i class="la la-edit" /> Change name
             </button>
           </div>
-          <div class="lobby-waiting mt-3 animate__animated animate__pulse animate__infinite">
-            <i class="la la-clock" />
-            Waiting for the quiz to start...
+          <div class="lobby-waiting mt-3">
+            <i class="la la-clock animate__animated animate__pulse animate__infinite" />
+            <span>{{ quizTitle ? 'Starts when your teacher begins. Keep this screen open.' : 'Your teacher has not loaded a quiz yet. Keep this screen open.' }}</span>
           </div>
           <div v-if="players.length > 0" class="lobby-players mt-3">
             <p class="text-muted text-sm mb-1"><i class="la la-users" /> {{ players.length }} player{{ players.length !== 1 ? 's' : '' }} joined</p>
@@ -430,7 +474,7 @@ function confirmQuit() {
           </span>
           <span class="player-chip">
             <i class="la la-user" /> {{ playerName }}
-            <button class="btn-chip-change" @click="openChangeName" title="Change name">
+            <button class="btn-chip-change" @click="openChangeName" title="Change name" aria-label="Change name">
               <i class="la la-edit" />
             </button>
           </span>
@@ -509,14 +553,14 @@ function confirmQuit() {
 
         <!-- Answered confirmation -->
         <div v-if="hasAnswered && !questionLocked" class="answered-badge animate__animated animate__bounceIn">
-          <i class="la la-check-circle" /> Answer locked in! Waiting for others...
+          <span><i class="la la-check-circle" /> Answer locked in. Waiting for the others.</span>
           <div v-if="answerTotal > 0" class="answer-progress mt-1">
             {{ answerCount }}/{{ answerTotal }} answered
           </div>
         </div>
 
         <div v-if="questionLocked && !hasAnswered" class="missed-badge animate__animated animate__shakeX">
-          <i class="la la-clock" /> Time's up — no answer submitted
+          <i class="la la-clock" /> Time's up. You did not answer this one.
         </div>
       </div>
     </div>
@@ -537,7 +581,7 @@ function confirmQuit() {
           <div class="classic-progress-area">
             <span class="player-chip">
               <i class="la la-user" /> {{ playerName }}
-              <button class="btn-chip-change" @click="openChangeName" title="Change name">
+              <button class="btn-chip-change" @click="openChangeName" title="Change name" aria-label="Change name">
                 <i class="la la-edit" />
               </button>
             </span>
@@ -672,7 +716,7 @@ function confirmQuit() {
         </div>
 
         <div v-if="!hasSubmittedClassic && classicAnsweredCount > 0 && !isSpectator" class="auto-submit-hint mt-2">
-          <i class="la la-check-circle" style="color: var(--mint-dark)" />
+          <i class="la la-check-circle" style="color: var(--mint-ink)" />
           {{ classicAnsweredCount }}/{{ totalQuestions }} answered
         </div>
 
@@ -696,18 +740,19 @@ function confirmQuit() {
     <div v-else-if="phase === 'leaderboard'" class="page-center">
       <div class="card leaderboard-card animate__animated animate__fadeInUp">
         <div class="leaderboard-header">
-          <i class="la la-trophy la-2x" style="color: var(--yellow-dark)" />
+          <i class="la la-trophy la-2x" style="color: var(--yellow-ink)" />
           <h2>Leaderboard</h2>
           <span v-if="totalQuestions > 0" class="badge badge-purple">
             After Q{{ currentQIndex + 1 }}/{{ totalQuestions }}
           </span>
         </div>
         <div v-if="myRank" class="my-rank-banner animate__animated animate__bounceIn">
-          <i class="la la-user" /> You're ranked <strong>#{{ myRank }}</strong> with {{ myScore.toLocaleString() }} pts
+          <i class="la la-user" />
+          <span>You're <strong>#{{ myRank }}</strong> with <strong>{{ myScore.toLocaleString() }}</strong> pts</span>
         </div>
         <LeaderboardDisplay :entries="leaderboard" :limit="10" :current-player="playerName" />
         <p class="text-center text-muted text-sm mt-3">
-          <i class="la la-clock" /> Waiting for next question...
+          <i class="la la-clock" /> Next question starts when your teacher continues
         </p>
       </div>
     </div>
@@ -717,7 +762,7 @@ function confirmQuit() {
       <div class="eliminated-card animate__animated animate__shakeX">
         <i class="la la-times-circle eliminated-icon" />
         <h2>Eliminated!</h2>
-        <p class="mt-2">You got an answer wrong. Spectating the rest...</p>
+        <p class="mt-2">One wrong or missed answer ends your run in Survival. You can keep watching.</p>
         <div v-if="leaderboard.length > 0" class="eliminated-lb mt-3">
           <h3><i class="la la-users" /> Remaining Players</h3>
           <LeaderboardDisplay :entries="leaderboard.filter(e => !e.eliminated)" :current-player="playerName" />
@@ -729,17 +774,17 @@ function confirmQuit() {
     <div v-else-if="phase === 'ended'" class="page-center" style="background: var(--purple-light)">
       <div class="card ended-card animate__animated animate__bounceIn">
         <div class="text-center">
-          <i class="la la-trophy la-4x" style="color: var(--yellow-dark)" />
+          <i class="la la-trophy la-4x" style="color: var(--yellow-ink)" />
           <h2 class="mt-2">Quiz Complete!</h2>
           <p class="text-muted mt-1">{{ quizTitle }}</p>
         </div>
 
         <div v-if="myRank" class="my-result-banner mt-3">
           <div class="my-rank-big">
-            <i v-if="myRank === 1" class="la la-crown" style="color: var(--yellow-dark)" />
+            <i v-if="myRank === 1" class="la la-crown" style="color: var(--yellow-ink)" />
             <span>#{{ myRank }}</span>
           </div>
-          <div>
+          <div class="my-result-text">
             <div class="font-black text-xl">{{ playerName }}</div>
             <div class="text-muted">{{ myScore.toLocaleString() }} points</div>
           </div>
@@ -784,7 +829,7 @@ function confirmQuit() {
     <!-- Quit confirmation dialog -->
     <div v-if="showQuitConfirm" class="modal-overlay" @click.self="showQuitConfirm = false">
       <div class="modal-card animate__animated animate__bounceIn">
-        <h3><i class="la la-exclamation-triangle" style="color:var(--coral-dark)" /> Quit Quiz?</h3>
+        <h3><i class="la la-exclamation-triangle" style="color: var(--coral-ink)" /> Quit Quiz?</h3>
         <p class="text-muted mt-2 mb-3">
           You will leave the quiz and your current answers will not be submitted.
           This cannot be undone.
@@ -793,7 +838,7 @@ function confirmQuit() {
           <button class="btn btn-ghost btn-xl" @click="showQuitConfirm = false">
             <i class="la la-arrow-left" /> Stay
           </button>
-          <button class="btn btn-xl" style="background:var(--coral); border-color:var(--coral-dark); color:var(--white)" @click="confirmQuit">
+          <button class="btn btn-xl" style="background:var(--coral); color:var(--dark)" @click="confirmQuit">
             <i class="la la-sign-out-alt" /> Leave Quiz
           </button>
         </div>
@@ -810,7 +855,7 @@ function confirmQuit() {
   border-bottom: 3px solid var(--yellow-dark);
   padding: 0.75rem 1.5rem;
   font-weight: 700;
-  color: var(--yellow-dark);
+  color: var(--yellow-ink);
   text-align: center;
   display: flex;
   align-items: center;
@@ -835,14 +880,27 @@ function confirmQuit() {
   margin: 0 auto;
   box-shadow: 4px 4px 0 rgba(30,30,46,0.15);
 }
+.lobby-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 800;
+  color: var(--mint-ink);
+}
+.lobby-title { font-size: 1.6rem; line-height: 1.25; margin-top: 0.25rem; overflow-wrap: anywhere; }
 .lobby-waiting {
   font-weight: 700;
-  color: var(--mid);
+  color: var(--dark-3);
+  background: var(--yellow-light);
+  border: 3px solid var(--yellow-dark);
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
+  text-align: left;
 }
+.lobby-waiting i { font-size: 1.5rem; }
 .lobby-players { text-align: left; }
 
 /* Question (blitz/survival) */
@@ -861,6 +919,15 @@ function confirmQuit() {
   align-items: center;
   gap: 0.75rem;
   flex: 1;
+  min-width: 0;
+}
+.play-meta .player-chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 520px) {
+  .play-topbar { padding: 0.75rem 1rem; gap: 0.6rem; }
+  .play-timer-area { width: 100%; }
+  .play-timer-area :deep(.timer-wrap) { flex: 1; }
+  .play-timer-area :deep(.timer-bar-wrap) { flex: 1; }
+  .play-question-body { padding: 1.5rem 1rem; justify-content: flex-start; }
 }
 .play-score {
   font-weight: 900;
@@ -868,7 +935,7 @@ function confirmQuit() {
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  color: var(--purple-dark);
+  color: var(--purple-ink);
 }
 .play-timer-area {
   display: flex;
@@ -893,11 +960,12 @@ function confirmQuit() {
   border: 3px solid currentColor;
   border-radius: 10px;
   padding: 0.3rem 0.75rem;
+  white-space: nowrap;
   transition: color 0.3s, border-color 0.3s;
 }
-.score-mint  { color: var(--mint-dark); }
-.score-yellow { color: var(--yellow-dark); }
-.score-coral  { color: var(--coral-dark); }
+.score-mint  { color: var(--mint-ink); }
+.score-yellow { color: var(--yellow-ink); }
+.score-coral  { color: var(--coral-ink); }
 
 .answered-badge {
   margin-top: 1.5rem;
@@ -906,7 +974,7 @@ function confirmQuit() {
   border-radius: 12px;
   padding: 1rem 1.25rem;
   font-weight: 700;
-  color: var(--mint-dark);
+  color: var(--mint-ink);
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -918,7 +986,7 @@ function confirmQuit() {
   border-radius: 12px;
   padding: 1rem 1.25rem;
   font-weight: 700;
-  color: var(--coral-dark);
+  color: var(--coral-ink);
 }
 .answer-progress { font-size: 0.9rem; font-weight: 600; color: var(--mid); }
 .locked-badge { font-size: 0.95rem; }
@@ -955,8 +1023,9 @@ function confirmQuit() {
   gap: 0.4rem;
 }
 .nav-dot {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
+  color: var(--dark);
   border-radius: 10px;
   border: 2px solid var(--dark);
   background: var(--white);
@@ -968,8 +1037,8 @@ function confirmQuit() {
   align-items: center;
   justify-content: center;
 }
-.nav-dot.answered { background: var(--mint-light); border-color: var(--mint-dark); color: var(--mint-dark); }
-.nav-dot.active { background: var(--purple); border-color: var(--purple-dark); color: var(--white); transform: scale(1.1); }
+.nav-dot.answered { background: var(--mint-light); border-color: var(--mint-dark); color: var(--mint-ink); }
+.nav-dot.active { background: var(--purple); border-color: var(--dark); color: var(--dark); transform: scale(1.1); }
 .nav-dot:hover:not(.active) { background: var(--sky-light); }
 
 .classic-single-body {
@@ -1002,7 +1071,7 @@ function confirmQuit() {
   display: flex;
   align-items: center;
   gap: 1rem;
-  color: var(--mint-dark);
+  color: var(--mint-ink);
 }
 .classic-question-card { margin-bottom: 1.25rem; }
 
@@ -1011,7 +1080,8 @@ function confirmQuit() {
 .leaderboard-header {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
   margin-bottom: 1.25rem;
 }
 .my-rank-banner {
@@ -1036,7 +1106,7 @@ function confirmQuit() {
   max-width: 520px;
   width: 100%;
 }
-.eliminated-icon { font-size: 5rem; color: var(--coral-dark); }
+.eliminated-icon { font-size: 5rem; color: var(--coral-ink); }
 .eliminated-lb { text-align: left; }
 
 /* Ended */
@@ -1050,7 +1120,9 @@ function confirmQuit() {
   border-radius: 12px;
   padding: 1rem 1.25rem;
 }
+.my-result-text { min-width: 0; text-align: left; overflow-wrap: anywhere; line-height: 1.25; }
 .my-rank-big {
+  flex-shrink: 0;
   font-size: 2.5rem;
   font-weight: 900;
   min-width: 3rem;
@@ -1062,12 +1134,13 @@ function confirmQuit() {
 /* Player name chip */
 .player-name-row {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  font-size: 1rem;
+  gap: 0.35rem;
   color: var(--mid);
 }
+.player-name-label { font-size: 0.85rem; font-weight: 700; }
+.player-name-value { font-size: 1.35rem; font-weight: 900; color: var(--dark); overflow-wrap: anywhere; }
 .player-chip {
   display: flex;
   align-items: center;
@@ -1078,34 +1151,34 @@ function confirmQuit() {
   border: 2px solid var(--purple-dark);
   border-radius: 20px;
   padding: 0.25rem 0.65rem;
-  color: var(--purple-dark);
+  color: var(--purple-ink);
   white-space: nowrap;
 }
 .btn-chip-change {
   background: none;
   border: none;
   cursor: pointer;
-  color: var(--purple-dark);
-  padding: 0;
-  font-size: 0.9rem;
+  color: var(--purple-ink);
+  /* small glyph, thumb-sized hit area */
+  padding: 0.75rem 0.6rem;
+  margin: -0.75rem -0.5rem -0.75rem -0.2rem;
+  font-size: 1.1rem;
   line-height: 1;
-  opacity: 0.7;
-  transition: opacity 0.15s;
+  border-radius: 10px;
 }
-.btn-chip-change:hover { opacity: 1; }
 
 /* Auto-submit hint */
 .auto-submit-hint {
   text-align: center;
   font-size: 0.9rem;
   font-weight: 700;
-  color: var(--mint-dark);
+  color: var(--mint-ink);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
 }
-.text-mint-dark { color: var(--mint-dark); }
+.text-mint-dark { color: var(--mint-ink); }
 
 /* Modals */
 .modal-overlay {
@@ -1129,7 +1202,19 @@ function confirmQuit() {
 }
 .modal-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
   justify-content: flex-end;
+}
+.modal-actions .btn { flex: 1 1 auto; }
+@media (max-width: 520px) {
+  .modal-card { padding: 1.5rem 1.25rem; }
+  .classic-topbar { padding: 0.75rem 1rem; }
+  .classic-topbar-inner { flex-direction: column; align-items: stretch; gap: 0.6rem; }
+  .classic-progress-area { flex-wrap: wrap; }
+  .classic-single-body { padding: 1.25rem 1rem; }
+  .classic-nav-buttons .btn-xl { padding: 0.9rem 1rem; font-size: 1.05rem; }
+  .classic-q-counter { display: none; }
+  .conn-banner + * .play-topbar { padding-top: 3rem; }
 }
 </style>

@@ -28,7 +28,7 @@ defineProps<{
         {{ player.score }}
       </span>
       <i v-if="!player.connected" class="la la-wifi-slash text-muted" />
-      <i v-if="player.eliminated" class="la la-times-circle" style="color: var(--coral-dark)" />
+      <i v-if="player.eliminated" class="la la-times-circle" style="color: var(--coral-ink)" />
     </div>
     <div v-if="players.length === 0" class="text-muted text-sm mt-2">
       No players yet
@@ -45,7 +45,7 @@ defineProps<{
 
 .chip-score {
   font-weight: 900;
-  color: var(--purple-dark);
+  color: var(--purple-ink);
   margin-left: 0.25rem;
 }
 </style>

@@ -164,8 +164,8 @@ function getMatchedRightLabel(leftIdx: number) {
     <QuestionText :text="question" class="animate__animated animate__fadeInDown" />
     <p v-if="!locked" class="text-muted text-sm mb-2">
       <i class="la la-info-circle" />
-      <span v-if="allowChange">Select a left item, then a right item to match</span>
-      <span v-else>Select a left item, then a right item to match them. All {{ left.length }} pairs matched = auto-submitted.</span>
+      <span v-if="allowChange">Tap an item on the left, then its match on the right</span>
+      <span v-else>Tap an item on the left, then its match on the right. Your answer is sent when all {{ left.length }} pairs are matched.</span>
     </p>
 
     <div class="match-columns">
@@ -177,7 +177,11 @@ function getMatchedRightLabel(leftIdx: number) {
           class="match-item animate__animated animate__fadeInLeft"
           :class="getLeftClass(idx)"
           :style="{ animationDelay: `${idx * 0.07}s`, ...getLeftStyle(idx) }"
+          role="button"
+          :tabindex="locked ? -1 : 0"
           @click="selectLeft(idx)"
+          @keydown.enter.prevent="selectLeft(idx)"
+          @keydown.space.prevent="selectLeft(idx)"
         >
           <span class="match-label">{{ item }}</span>
           <span v-if="matches[idx] !== null" class="match-arrow">
@@ -194,7 +198,11 @@ function getMatchedRightLabel(leftIdx: number) {
           class="match-item animate__animated animate__fadeInRight"
           :class="getRightClass(rightIdx)"
           :style="{ animationDelay: `${rightIdx * 0.07}s`, ...getRightStyle(rightIdx) }"
+          role="button"
+          :tabindex="locked ? -1 : 0"
           @click="selectRight(rightIdx)"
+          @keydown.enter.prevent="selectRight(rightIdx)"
+          @keydown.space.prevent="selectRight(rightIdx)"
         >
           {{ right[rightIdx] }}
         </div>
@@ -211,7 +219,7 @@ function getMatchedRightLabel(leftIdx: number) {
         </template>
       </div>
       <p class="text-muted text-sm mt-1">
-        <i class="la la-save" style="color: var(--mint-dark)" /> {{ matchedCount }}/{{ left.length }} pairs saved
+        <i class="la la-save" style="color: var(--mint-ink)" /> {{ matchedCount }}/{{ left.length }} pairs saved
       </p>
     </div>
 
@@ -224,17 +232,17 @@ function getMatchedRightLabel(leftIdx: number) {
           <span>{{ right[r] }}</span>
         </template>
       </div>
-      <button class="btn btn-xl btn-sky mt-3" @click="submit">
+      <button class="btn btn-xl btn-sky btn-block match-partial-btn mt-3" @click="submit">
         <i class="la la-check" />
-        Submit {{ matchedCount }}/{{ left.length }} Pairs (Partial)
+        Submit {{ matchedCount }} of {{ left.length }} pairs now
       </button>
       <p class="text-muted text-sm mt-1">
-        <i class="la la-info-circle" /> Match all {{ left.length }} pairs to auto-submit, or submit partial for partial credit.
+        <i class="la la-info-circle" /> Finish all {{ left.length }} pairs and it sends itself. Sending early earns credit for the pairs you got right.
       </p>
     </div>
 
     <!-- Blitz/survival submitted confirmation -->
-    <div v-if="!allowChange && hasSubmitted" class="mt-2 animate__animated animate__bounceIn" style="font-weight:700; color: var(--mint-dark)">
+    <div v-if="!allowChange && hasSubmitted" class="mt-2 animate__animated animate__bounceIn" style="font-weight:700; color: var(--mint-ink)">
       <i class="la la-check-circle" /> Matches submitted!
     </div>
   </div>
@@ -270,7 +278,7 @@ function getMatchedRightLabel(leftIdx: number) {
   min-height: 56px;
 }
 
-.match-item.selected { background: var(--purple); color: var(--white); }
+.match-item.selected { background: var(--purple); color: var(--dark); }
 .match-item.matched  { background: var(--sky-light); border-color: var(--sky-dark); }
 .match-item.correct  { background: var(--mint); border-color: var(--mint-dark); }
 .match-item.wrong    { background: var(--coral); border-color: var(--coral-dark); }
@@ -281,7 +289,7 @@ function getMatchedRightLabel(leftIdx: number) {
 }
 
 .match-label { flex: 1; }
-.match-arrow { color: var(--sky-dark); }
+.match-arrow { color: var(--sky-ink); }
 
 .match-summary {
   background: var(--purple-light);
@@ -298,9 +306,18 @@ function getMatchedRightLabel(leftIdx: number) {
   font-weight: 700;
 }
 
-.match-pair i { color: var(--purple-dark); }
+.match-pair i { color: var(--purple-ink); }
 
+.match-wrap { min-width: 0; }
+.match-item { min-width: 0; overflow-wrap: anywhere; }
+.match-partial-btn { white-space: normal; }
+
+/* Phones keep the two columns side by side: matching across is easier than scrolling down */
 @media (max-width: 480px) {
+  .match-columns { gap: 0.6rem; }
+  .match-item { padding: 0.6rem 0.7rem; font-size: 0.95rem; }
+}
+@media (max-width: 330px) {
   .match-columns { grid-template-columns: 1fr; }
 }
 </style>

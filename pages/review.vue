@@ -117,7 +117,7 @@ function formatAnswer(answer: unknown, question: any): string {
     <div v-if="!review" class="page-center">
       <div class="card no-data-card animate__animated animate__bounceIn">
         <div class="text-center">
-          <i class="la la-exclamation-circle la-3x" style="color: var(--coral-dark)" />
+          <i class="la la-exclamation-circle la-3x" style="color: var(--coral-ink)" />
           <h2 class="mt-2">No Review Data</h2>
           <p class="text-muted mt-2">Complete a quiz first to see your answers here.</p>
           <button class="btn btn-primary btn-xl mt-3" @click="router.push('/')">
@@ -345,7 +345,7 @@ function formatAnswer(answer: unknown, question: any): string {
 .summary-item { flex: 1; min-width: 100px; }
 .summary-value { font-size: 1.1rem; font-weight: 900; margin-bottom: 0.25rem; }
 .summary-label { font-size: 0.85rem; color: var(--mid); font-weight: 600; display: flex; align-items: center; gap: 0.3rem; }
-.score-display { color: var(--purple-dark); }
+.score-display { color: var(--purple-ink); }
 
 /* Question review card */
 .question-review-card {
@@ -391,12 +391,12 @@ function formatAnswer(answer: unknown, question: any): string {
 .option-correct {
   background: var(--mint-light);
   border-color: var(--mint-dark);
-  color: var(--mint-dark);
+  color: var(--mint-ink);
 }
 .option-wrong {
   background: var(--coral-light);
   border-color: var(--coral-dark);
-  color: var(--coral-dark);
+  color: var(--coral-ink);
 }
 .option-neutral { background: var(--white); }
 .option-letter {
@@ -408,8 +408,8 @@ function formatAnswer(answer: unknown, question: any): string {
   min-width: 24px;
   text-align: center;
 }
-.option-icon-correct { color: var(--mint-dark); }
-.option-icon-wrong { color: var(--coral-dark); }
+.option-icon-correct { color: var(--mint-ink); }
+.option-icon-wrong { color: var(--coral-ink); }
 .ml-auto { margin-left: auto; }
 
 /* True/False */
@@ -427,8 +427,8 @@ function formatAnswer(answer: unknown, question: any): string {
   border: 2px solid rgba(30,30,46,0.15);
   font-weight: 700;
 }
-.tf-correct { background: var(--mint-light); border-color: var(--mint-dark); color: var(--mint-dark); }
-.tf-wrong { background: var(--coral-light); border-color: var(--coral-dark); color: var(--coral-dark); }
+.tf-correct { background: var(--mint-light); border-color: var(--mint-dark); color: var(--mint-ink); }
+.tf-wrong { background: var(--coral-light); border-color: var(--coral-dark); color: var(--coral-ink); }
 .tf-neutral { background: var(--white); }
 
 /* Fill / Integer / Match answer boxes */

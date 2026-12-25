@@ -53,9 +53,9 @@ const barClass = computed(() => {
   box-shadow: 3px 3px 0 rgba(30,30,46,0.15);
 }
 
-.timer-display.safe   { color: var(--mint-dark); }
-.timer-display.warn   { color: var(--yellow-dark); }
-.timer-display.danger { color: var(--coral-dark); animation: pulse 0.7s infinite; }
+.timer-display.safe   { color: var(--mint-ink); }
+.timer-display.warn   { color: var(--yellow-ink); }
+.timer-display.danger { color: var(--coral-ink); animation: pulse 0.7s infinite; }
 
 .timer-bar-wrap {
   flex: 1;

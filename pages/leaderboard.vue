@@ -281,7 +281,7 @@ const qrUrl = computed(() =>
   flex-wrap: wrap;
 }
 .lb-title-area { display: flex; align-items: center; gap: 1rem; flex: 1; }
-.lb-trophy-icon { font-size: 3rem; color: var(--yellow-dark); }
+.lb-trophy-icon { font-size: 3rem; color: var(--yellow-ink); }
 .lb-main-title { font-size: 2rem; font-weight: 900; line-height: 1.1; }
 .lb-meta { display: flex; gap: 0.5rem; margin-top: 0.35rem; flex-wrap: wrap; }
 .lb-live-timer { min-width: 260px; }
@@ -320,7 +320,7 @@ const qrUrl = computed(() =>
   margin-top: 0.3rem;
   font-size: 0.9rem;
   font-weight: 700;
-  color: var(--purple-dark);
+  color: var(--purple-ink);
   word-break: break-all;
 }
 
@@ -346,11 +346,16 @@ const qrUrl = computed(() =>
 }
 
 .podium-name {
-  font-size: clamp(1.5rem, 3vw, 2.8rem);
+  font-size: clamp(1.4rem, 2.4vw, 2.4rem);
   font-weight: 900;
   margin-bottom: 0.5rem;
-  max-width: 260px;
-  word-break: break-word;
+  max-width: 300px;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .podium-score {
@@ -373,7 +378,7 @@ const qrUrl = computed(() =>
 }
 
 .podium-rank { font-size: clamp(2rem, 4vw, 4rem); font-weight: 900; }
-.podium-crown { font-size: clamp(2rem, 4vw, 4rem); color: var(--yellow-dark); }
+.podium-crown { font-size: clamp(2rem, 4vw, 4rem); color: var(--yellow-ink); }
 
 .podium-1 .podium-block { background: var(--yellow-light); height: clamp(140px, 22vh, 220px); }
 .podium-2 .podium-block { background: var(--purple-light); height: clamp(110px, 17vh, 170px); }
@@ -389,8 +394,8 @@ const qrUrl = computed(() =>
   padding: 0.2rem 0.5rem;
   border-radius: 6px;
 }
-.delta-up { color: var(--mint-dark); background: var(--mint-light); }
-.delta-down { color: var(--coral-dark); background: var(--coral-light); }
+.delta-up { color: var(--mint-ink); background: var(--mint-light); }
+.delta-down { color: var(--coral-ink); background: var(--coral-light); }
 
 .lb-eliminated { opacity: 0.5; }
 
@@ -423,7 +428,7 @@ const qrUrl = computed(() =>
 .lb-score {
   font-size: clamp(1rem, 2vw, 1.5rem);
   font-weight: 900;
-  color: var(--purple-dark);
+  color: var(--purple-ink);
 }
 
 .lb-footer {

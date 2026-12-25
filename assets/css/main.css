@@ -17,6 +17,12 @@
   --yellow: #ffd975;
   --yellow-dark: #f0bc3a;
   --yellow-light: #fff2c4;
+  /* Ink tones: the same hues, dark enough for text (WCAG AA on white and on the light tints) */
+  --purple-ink: #5b4a85;
+  --coral-ink: #a3322a;
+  --mint-ink: #1c6b4d;
+  --sky-ink: #1d6283;
+  --yellow-ink: #775400;
   --dark: #1e1e2e;
   --dark-2: #2d2d42;
   --dark-3: #3d3d52;
@@ -49,6 +55,28 @@ html {
 
 body {
   min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Entrance animations slide in from the sides. Clip them here (not on body, where the
+   clip is handed to the viewport) so a phone never zooms out or scrolls sideways mid-question. */
+#__nuxt {
+  overflow-x: clip;
+}
+
+/* ─── Keyboard focus ─── */
+:focus-visible {
+  outline: 3px solid var(--dark);
+  outline-offset: 3px;
+}
+.input:focus-visible { outline-offset: 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* ─── Typography ─── */
@@ -135,6 +163,7 @@ p { line-height: 1.6; }
 .btn-sm {
   font-size: 0.875rem;
   padding: 0.5rem 1rem;
+  min-height: 44px;
 }
 
 .btn-primary {
@@ -182,10 +211,10 @@ p { line-height: 1.6; }
 
 .btn-danger {
   background: #ff6b6b;
-  color: var(--white);
+  color: var(--dark);
   border-color: #cc4444;
 }
-.btn-danger:hover:not(:disabled) { background: #cc4444; }
+.btn-danger:hover:not(:disabled) { background: #cc4444; color: var(--white); }
 
 .btn-block {
   display: flex;
@@ -231,11 +260,11 @@ p { line-height: 1.6; }
   white-space: nowrap;
 }
 
-.badge-purple { color: var(--purple-dark); background: var(--purple-light); }
-.badge-coral  { color: var(--coral-dark); background: var(--coral-light); }
-.badge-mint   { color: var(--mint-dark); background: var(--mint-light); }
-.badge-sky    { color: var(--sky-dark); background: var(--sky-light); }
-.badge-yellow { color: var(--yellow-dark); background: var(--yellow-light); }
+.badge-purple { color: var(--purple-ink); background: var(--purple-light); border-color: var(--purple-dark); }
+.badge-coral  { color: var(--coral-ink); background: var(--coral-light); border-color: var(--coral-dark); }
+.badge-mint   { color: var(--mint-ink); background: var(--mint-light); border-color: var(--mint-dark); }
+.badge-sky    { color: var(--sky-ink); background: var(--sky-light); border-color: var(--sky-dark); }
+.badge-yellow { color: var(--yellow-ink); background: var(--yellow-light); border-color: var(--yellow-dark); }
 .badge-dark   { color: var(--white); background: var(--dark); border-color: var(--dark); }
 
 /* ─── Timer Bar ─── */
@@ -306,7 +335,7 @@ p { line-height: 1.6; }
 
 .answer-btn.disabled {
   cursor: default;
-  opacity: 0.7;
+  opacity: 0.75;
 }
 
 .answer-btn:active:not(.disabled) {
@@ -371,6 +400,8 @@ p { line-height: 1.6; }
 
 .lb-name {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
   font-size: 1.1rem;
   font-weight: 700;
 }
@@ -378,7 +409,7 @@ p { line-height: 1.6; }
 .lb-score {
   font-size: 1.1rem;
   font-weight: 900;
-  color: var(--purple-dark);
+  color: var(--purple-ink);
 }
 
 /* ─── Player list ─── */
@@ -396,11 +427,12 @@ p { line-height: 1.6; }
 }
 
 .player-chip.offline { opacity: 0.45; }
-.player-chip.eliminated { background: var(--coral-light); color: var(--coral-dark); }
+.player-chip.eliminated { background: var(--coral-light); color: var(--coral-ink); }
 
 /* ─── Page layouts ─── */
 .page-center {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -414,6 +446,31 @@ p { line-height: 1.6; }
   position: sticky;
   top: 0;
   z-index: 10;
+}
+
+@media (max-width: 520px) {
+  .page-center { padding: 1rem; }
+  .card { padding: 1.5rem 1.25rem; }
+  .lb-row { gap: 0.6rem; padding: 0.75rem 0.9rem; }
+}
+
+/* ─── Connection banner ─── */
+.conn-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 900;
+  background: var(--yellow);
+  border-bottom: var(--border);
+  color: var(--dark);
+  font-weight: 800;
+  padding: 0.6rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  text-align: center;
 }
 
 /* ─── Status screens ─── */

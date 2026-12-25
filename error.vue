@@ -69,14 +69,14 @@ const handleError = () => clearError({ redirect: '/' })
   align-items: center;
   justify-content: center;
   margin: 0 auto 1.25rem;
-  color: var(--purple-dark);
+  color: var(--purple-ink);
   box-shadow: 4px 4px 0 rgba(30,30,46,0.15);
 }
 
 .error-code {
   font-size: 4.5rem;
   font-weight: 900;
-  color: var(--purple-dark);
+  color: var(--purple-ink);
   line-height: 1;
   margin: 0;
 }

@@ -64,20 +64,20 @@ function onKey(e: KeyboardEvent) {
 
     <!-- Classic mode: show saved indicator when a value is typed -->
     <div v-if="allowChange && inputVal.trim()" class="fill-submitted animate__animated animate__bounceIn">
-      <i class="la la-save" style="color: var(--mint-dark)" />
+      <i class="la la-save" style="color: var(--mint-ink)" />
       Answer saved: <strong>{{ inputVal }}</strong>
     </div>
     <!-- Blitz/survival mode: show submitted state -->
     <div v-else-if="!allowChange && hasSubmitted" class="fill-submitted animate__animated animate__bounceIn">
-      <i class="la la-check-circle" style="color: var(--mint-dark)" />
+      <i class="la la-check-circle" style="color: var(--mint-ink)" />
       Answer submitted: <strong>{{ inputVal }}</strong>
     </div>
 
     <div v-if="correctAnswer !== null && correctAnswer !== undefined" class="fill-answer animate__animated animate__fadeIn">
-      <span v-if="inputVal.trim().toLowerCase() === String(correctAnswer).trim().toLowerCase()" style="color: var(--mint-dark)">
+      <span v-if="inputVal.trim().toLowerCase() === String(correctAnswer).trim().toLowerCase()" style="color: var(--mint-ink)">
         <i class="la la-check-circle" /> Correct!
       </span>
-      <span v-else style="color: var(--coral-dark)">
+      <span v-else style="color: var(--coral-ink)">
         <i class="la la-times-circle" /> Correct answer: <strong>{{ correctAnswer }}</strong>
       </span>
     </div>

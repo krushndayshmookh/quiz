@@ -69,17 +69,17 @@ function scrollTo(id: string) {
           </p>
           <div class="info-grid">
             <div class="info-card">
-              <i class="la la-user-shield la-2x" style="color:var(--purple-dark)" />
+              <i class="la la-user-shield la-2x" style="color: var(--purple-ink)" />
               <strong>Admin</strong>
               <span class="text-muted text-sm">Uploads quiz, controls flow, sees all answers</span>
             </div>
             <div class="info-card">
-              <i class="la la-mobile la-2x" style="color:var(--sky-dark)" />
+              <i class="la la-mobile la-2x" style="color: var(--sky-ink)" />
               <strong>Students</strong>
               <span class="text-muted text-sm">Join by name, answer on any device, see leaderboard</span>
             </div>
             <div class="info-card">
-              <i class="la la-tv la-2x" style="color:var(--mint-dark)" />
+              <i class="la la-tv la-2x" style="color: var(--mint-ink)" />
               <strong>Projector</strong>
               <span class="text-muted text-sm">Open /leaderboard on classroom display</span>
             </div>
@@ -394,7 +394,7 @@ function scrollTo(id: string) {
   align-items: center;
   justify-content: center;
   font-size: 1.2rem;
-  color: var(--purple-dark);
+  color: var(--purple-ink);
 }
 
 .guide-layout {
@@ -426,7 +426,7 @@ function scrollTo(id: string) {
   color: var(--mid);
   transition: background 0.12s, color 0.12s;
 }
-.guide-nav-item:hover { background: var(--purple-light); color: var(--purple-dark); }
+.guide-nav-item:hover { background: var(--purple-light); color: var(--purple-ink); }
 
 /* Sections */
 .guide-content { min-width: 0; }
@@ -478,7 +478,7 @@ function scrollTo(id: string) {
   flex-shrink: 0;
   margin-top: 0.1rem;
 }
-.guide-link { color: var(--purple-dark); cursor: pointer; font-weight: 700; text-decoration: underline; }
+.guide-link { color: var(--purple-ink); cursor: pointer; font-weight: 700; text-decoration: underline; }
 
 /* Mode cards */
 .mode-card {
@@ -490,9 +490,9 @@ function scrollTo(id: string) {
   box-shadow: 3px 3px 0 rgba(30,30,46,0.1);
 }
 .mode-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; font-size: 1.1rem; font-weight: 900; }
-.mode-classic .mode-header { color: var(--sky-dark); }
-.mode-blitz   .mode-header { color: var(--yellow-dark); }
-.mode-survival .mode-header { color: var(--coral-dark); }
+.mode-classic .mode-header { color: var(--sky-ink); }
+.mode-blitz   .mode-header { color: var(--yellow-ink); }
+.mode-survival .mode-header { color: var(--coral-ink); }
 
 /* Question type grid */
 .qtype-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
@@ -556,7 +556,7 @@ function scrollTo(id: string) {
   align-items: flex-start;
   font-size: 0.9rem;
 }
-.guide-note i { color: var(--sky-dark); margin-top: 0.1rem; flex-shrink: 0; }
+.guide-note i { color: var(--sky-ink); margin-top: 0.1rem; flex-shrink: 0; }
 
 /* Flag docs */
 .flag-doc-row { display: flex; align-items: flex-start; gap: 1rem; }
@@ -572,20 +572,20 @@ function scrollTo(id: string) {
   gap: 0.4rem;
   border: 2px solid var(--purple-dark);
 }
-.flag-on-eg { background: var(--purple-light); color: var(--purple-dark); }
+.flag-on-eg { background: var(--purple-light); color: var(--purple-ink); }
 
 /* Tips */
 .tips-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
 .tips-list li { display: flex; align-items: flex-start; gap: 0.6rem; line-height: 1.6; }
-.tips-list i { color: var(--mint-dark); margin-top: 0.2rem; flex-shrink: 0; }
+.tips-list i { color: var(--mint-ink); margin-top: 0.2rem; flex-shrink: 0; }
 
 /* Text helpers */
-.text-mint { color: var(--mint-dark); }
+.text-mint { color: var(--mint-ink); }
 
 /* Version badge in header */
 .version-badge {
   background: var(--mint-light);
-  color: var(--mint-dark);
+  color: var(--mint-ink);
   border: 2px solid var(--mint-dark);
   border-radius: 20px;
   padding: 0.1rem 0.6rem;
@@ -622,7 +622,7 @@ function scrollTo(id: string) {
 }
 .version-value {
   background: var(--purple-light);
-  color: var(--purple-dark);
+  color: var(--purple-ink);
   border: 1.5px solid var(--purple-dark);
   border-radius: 6px;
   padding: 0.15em 0.5em;
@@ -631,7 +631,7 @@ function scrollTo(id: string) {
   font-family: monospace;
 }
 .version-repo-link {
-  color: var(--sky-dark);
+  color: var(--sky-ink);
   font-weight: 700;
   text-decoration: none;
   display: flex;

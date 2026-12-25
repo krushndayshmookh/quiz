@@ -78,8 +78,8 @@ function inlineParts(opt: string) {
           </template>
         </span>
 
-        <i v-if="correctAnswer !== null && correctAnswer !== undefined && idx === correctAnswer" class="la la-check-circle ml-auto" style="color: var(--mint-dark)" />
-        <i v-else-if="correctAnswer !== null && correctAnswer !== undefined && idx === selected" class="la la-times-circle ml-auto" style="color: var(--coral-dark)" />
+        <i v-if="correctAnswer !== null && correctAnswer !== undefined && idx === correctAnswer" class="la la-check-circle ml-auto" style="color: var(--mint-ink)" />
+        <i v-else-if="correctAnswer !== null && correctAnswer !== undefined && idx === selected" class="la la-times-circle ml-auto" style="color: var(--coral-ink)" />
       </button>
     </div>
   </div>
@@ -95,14 +95,14 @@ function inlineParts(opt: string) {
 }
 .answer-btn.selected {
   background: var(--purple) !important;
-  border-color: var(--purple-dark) !important;
-  color: var(--white);
+  border-color: var(--dark) !important;
+  color: var(--dark);
   box-shadow: 4px 4px 0 rgba(30,30,46,0.25);
   transform: scale(1.02);
 }
 .answer-btn.selected .answer-letter {
-  background: var(--white);
-  color: var(--purple-dark);
+  background: var(--dark);
+  color: var(--white);
 }
 .answer-btn:hover:not(.disabled):not(.selected):not(.correct):not(.wrong) {
   background: var(--bg, var(--white));

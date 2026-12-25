@@ -74,8 +74,8 @@ function btnClass(val: boolean) {
 /* Selected: override the per-button color with the shared purple, matching MCQ */
 .answer-btn.selected {
   background: var(--purple) !important;
-  border-color: var(--purple-dark) !important;
-  color: var(--white);
+  border-color: var(--dark) !important;
+  color: var(--dark);
   box-shadow: 4px 4px 0 rgba(30, 30, 46, 0.25);
   transform: scale(1.02);
 }

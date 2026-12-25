@@ -141,7 +141,19 @@ function uploadQuiz(json: object) {
 // ─── Controls ─────────────────────────────────────────────────────────────────
 const controlLoading = ref(false)
 
+const phaseLabels: Record<string, string> = {
+  idle: 'No quiz loaded',
+  lobby: 'Lobby open',
+  question: 'Question live',
+  leaderboard: 'Showing leaderboard',
+  ended: 'Quiz ended',
+}
+
 function sendControl(action: string) {
+  // Ending or resetting cannot be undone, and both sit next to the main button
+  if (action === 'end' && !window.confirm('End the quiz now for everyone? Players go straight to the final results.')) return
+  if (action === 'reset' && phase.value !== 'ended' && !window.confirm('Reset and unload this quiz? Players are sent back to the lobby and scores so far are lost.')) return
+  if (action === 'reset' && phase.value === 'ended' && !window.confirm('Reset and unload this quiz? Download the CSV first if you need the results.')) return
   controlError.value = ''
   controlLoading.value = true
   emit(`admin:${action}`)
@@ -277,9 +289,12 @@ function getAnswerBreakdown(qIdx: number) {
           type="password"
           class="input input-xl"
           placeholder="Admin password"
+          aria-label="Admin password"
+          autocomplete="current-password"
+          autofocus
           @keydown.enter="login"
         />
-        <p v-if="loginError" class="login-error animate__animated animate__shakeX">
+        <p v-if="loginError" class="login-error animate__animated animate__shakeX" role="alert">
           <i class="la la-exclamation-circle" /> {{ loginError }}
         </p>
         <button class="btn btn-xl btn-dark btn-block mt-3" :disabled="loginLoading" @click="login">
@@ -300,7 +315,7 @@ function getAnswerBreakdown(qIdx: number) {
             <h2 class="font-black">NST Quiz Admin</h2>
             <span v-if="adminStateReady" class="badge" :class="`badge-${phase === 'idle' ? 'dark' : phase === 'lobby' ? 'sky' : phase === 'question' ? 'yellow' : phase === 'leaderboard' ? 'purple' : phase === 'ended' ? 'mint' : 'dark'}`">
               <i :class="`la la-${phase === 'idle' ? 'circle' : phase === 'lobby' ? 'users' : phase === 'question' ? 'play-circle' : phase === 'leaderboard' ? 'trophy' : 'flag-checkered'}`" />
-              {{ phase }}
+              {{ phaseLabels[phase] ?? phase }}
             </span>
             <span v-else class="badge badge-dark">
               <i class="la la-spinner la-spin" /> loading...
@@ -331,7 +346,7 @@ function getAnswerBreakdown(qIdx: number) {
           <!-- ─── Upload Card ─── -->
           <div v-if="phase === 'idle'" class="card mb-3 animate__animated animate__fadeIn">
             <h3 class="mb-2"><i class="la la-upload" /> Upload Quiz</h3>
-            <p class="text-muted text-sm mb-2">Upload a JSON quiz file to start. See sample files in /quiz-samples/</p>
+            <p class="text-muted text-sm mb-2">Choose a quiz JSON file. Players can join as soon as it loads. The Guide has the file format and samples.</p>
 
             <label class="upload-area">
               <input type="file" accept=".json" class="hidden" @change="handleFile" />
@@ -369,7 +384,7 @@ function getAnswerBreakdown(qIdx: number) {
                   </span>
                 </div>
               </div>
-              <span class="badge badge-dark">{{ quizData.playerCount }} players</span>
+              <span class="badge badge-dark">{{ quizData.playerCount }} {{ quizData.playerCount === 1 ? 'player' : 'players' }}</span>
             </div>
           </div>
 
@@ -481,7 +496,7 @@ function getAnswerBreakdown(qIdx: number) {
               <strong><i class="la la-key" /> Answer: </strong>
               <span class="answer-reveal">
                 <template v-if="currentQ.type === 'mcq'">
-                  {{ currentQ.options?.[currentQ.answer] ?? currentQ.answer }} (option {{ currentQ.answer }})
+                  {{ currentQ.options?.[currentQ.answer] ?? currentQ.answer }}
                 </template>
                 <template v-else-if="currentQ.type === 'true-false'">
                   {{ currentQ.answer ? 'True' : 'False' }}
@@ -553,9 +568,9 @@ function getAnswerBreakdown(qIdx: number) {
                   <div class="classic-q-header-right">
                     <!-- Answer count bar for submitted players -->
                     <span class="text-sm text-muted" style="white-space:nowrap">
-                      <i class="la la-check-circle" style="color:var(--mint-dark)" />
+                      <i class="la la-check-circle" style="color: var(--mint-ink)" />
                       {{ classicQStats[qi]?.correct ?? 0 }}
-                      <i class="la la-times-circle" style="color:var(--coral-dark)" />
+                      <i class="la la-times-circle" style="color: var(--coral-ink)" />
                       {{ classicQStats[qi]?.wrong ?? 0 }}
                       <i class="la la-minus-circle" style="color:var(--mid)" />
                       {{ classicQStats[qi]?.unanswered ?? 0 }}
@@ -704,7 +719,7 @@ function getAnswerBreakdown(qIdx: number) {
 }
 
 .login-card { max-width: 400px; width: 100%; }
-.login-error { color: var(--coral-dark); font-weight: 700; margin-top: 0.5rem; font-size: 0.9rem; }
+.login-error { color: var(--coral-ink); font-weight: 700; margin-top: 0.5rem; font-size: 0.9rem; }
 
 .upload-area {
   display: flex;
@@ -722,8 +737,8 @@ function getAnswerBreakdown(qIdx: number) {
 }
 .upload-area:hover { border-color: var(--purple); background: var(--purple-light); }
 
-.upload-success { color: var(--mint-dark); font-weight: 700; }
-.upload-error { color: var(--coral-dark); font-weight: 700; }
+.upload-success { color: var(--mint-ink); font-weight: 700; }
+.upload-error { color: var(--coral-ink); font-weight: 700; }
 
 .quiz-info-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 
@@ -744,7 +759,7 @@ function getAnswerBreakdown(qIdx: number) {
   gap: 0.4rem;
   font-size: 1.25rem;
   font-weight: 900;
-  color: var(--coral-dark);
+  color: var(--coral-ink);
   border: 2px solid var(--coral);
   border-radius: 8px;
   padding: 0.2rem 0.6rem;
@@ -761,15 +776,15 @@ function getAnswerBreakdown(qIdx: number) {
   font-weight: 600;
   background: var(--light);
 }
-.resp-correct { background: var(--mint-light); color: var(--mint-dark); }
-.resp-wrong   { background: var(--coral-light); color: var(--coral-dark); }
+.resp-correct { background: var(--mint-light); color: var(--mint-ink); }
+.resp-wrong   { background: var(--coral-light); color: var(--coral-ink); }
 
 .error-banner {
   background: var(--coral-light);
   border: 3px solid var(--coral-dark);
   border-radius: 12px;
   padding: 0.85rem 1rem;
-  color: var(--coral-dark);
+  color: var(--coral-ink);
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -789,8 +804,8 @@ function getAnswerBreakdown(qIdx: number) {
   text-align: center;
 }
 .results-table th { background: var(--light); font-weight: 700; }
-.td-correct { background: var(--mint-light); color: var(--mint-dark); }
-.td-wrong   { background: var(--coral-light); color: var(--coral-dark); }
+.td-correct { background: var(--mint-light); color: var(--mint-ink); }
+.td-wrong   { background: var(--coral-light); color: var(--coral-ink); }
 
 .toggle-label {
   display: flex;
@@ -888,6 +903,6 @@ function getAnswerBreakdown(qIdx: number) {
   border-top: 2px solid rgba(30,30,46,0.08);
 }
 .flag-btn { border-radius: 20px; font-size: 0.8rem; padding: 0.3rem 0.75rem; }
-.flag-on  { background: var(--purple-light); border-color: var(--purple-dark); color: var(--purple-dark); font-weight: 700; }
+.flag-on  { background: var(--purple-light); border-color: var(--purple-dark); color: var(--purple-ink); font-weight: 700; }
 .flag-off { background: var(--light); border-color: rgba(30,30,46,0.2); color: var(--mid); }
 </style>

@@ -51,8 +51,8 @@ defineProps<{
   border-left: 4px solid var(--purple-dark) !important;
   font-weight: 900;
 }
-.lb-me .lb-name { color: var(--purple-dark); }
-.lb-me .lb-score { color: var(--purple-dark); }
+.lb-me .lb-name { color: var(--purple-ink); }
+.lb-me .lb-score { color: var(--purple-ink); }
 
 .ml-1 { margin-left: 0.35rem; }
 </style>
