@@ -80,7 +80,45 @@ function handleQuizLoaded(data: { title: string; mode: string; questionCount: nu
   uploadError.value = ''
 }
 
+// Coming back from the central login server: ?signin=done, or the reason it did not work.
+const central = ref(true)
+const usePassword = ref(false)
+const signinProblems: Record<string, string> = {
+  denied: 'Your account cannot open the quiz admin.',
+  expired: 'Signing in took too long. Please try again.',
+  failed: 'Signing in did not work. Please try again.',
+  unavailable: 'The login server is not answering. Use the password for now.',
+}
+
+function centralLogin() {
+  loginLoading.value = true
+  window.location.assign('/api/auth/login?next=/admin')
+}
+
+async function finishCentralLogin() {
+  const result = new URLSearchParams(window.location.search).get('signin')
+  if (!result) return
+  window.history.replaceState(window.history.state, '', window.location.pathname)
+  if (result !== 'done') {
+    loginError.value = signinProblems[result] ?? ''
+    return
+  }
+  try {
+    const { token } = await $fetch<{ token: string }>('/api/admin/central', { method: 'POST' })
+    sessionStorage.setItem('nst-admin-token', token)
+  } catch {
+    loginError.value = signinProblems.failed!
+  }
+}
+
 onMounted(async () => {
+  $fetch<{ central: boolean }>('/api/auth/status')
+    .then((status) => {
+      central.value = status.central
+      if (!status.central) usePassword.value = true
+    })
+    .catch(() => {})
+  await finishCentralLogin()
   await connect()
   on('admin:state', handleAdminState)
   on('admin:authenticated', handleAuthenticated)
@@ -284,24 +322,32 @@ function getAnswerBreakdown(qIdx: number) {
           <h2 class="mt-2">Admin Login</h2>
           <p class="text-muted text-sm mt-1">NST Quiz Dashboard</p>
         </div>
+        <p v-if="loginError" class="login-error animate__animated animate__shakeX" role="alert">
+          <i class="la la-exclamation-circle" /> {{ loginError }}
+        </p>
+        <button v-if="central" class="btn btn-xl btn-dark btn-block mt-3" :disabled="loginLoading" @click="centralLogin">
+          <i v-if="!loginLoading" class="la la-sign-in-alt" />
+          <i v-else class="la la-spinner la-spin" />
+          {{ loginLoading ? 'Signing in...' : 'Sign in' }}
+        </button>
+        <button v-if="central && !usePassword" class="btn btn-ghost btn-block mt-3" @click="usePassword = true">
+          Use the password
+        </button>
+        <template v-if="usePassword">
         <input
           v-model="password"
           type="password"
-          class="input input-xl"
+          class="input input-xl mt-3"
           placeholder="Admin password"
           aria-label="Admin password"
           autocomplete="current-password"
           autofocus
           @keydown.enter="login"
         />
-        <p v-if="loginError" class="login-error animate__animated animate__shakeX" role="alert">
-          <i class="la la-exclamation-circle" /> {{ loginError }}
-        </p>
-        <button class="btn btn-xl btn-dark btn-block mt-3" :disabled="loginLoading" @click="login">
-          <i v-if="!loginLoading" class="la la-sign-in-alt" />
-          <i v-else class="la la-spinner la-spin" />
-          {{ loginLoading ? 'Logging in...' : 'Login' }}
+        <button class="btn btn-block mt-3" :class="central ? 'btn-ghost' : 'btn-xl btn-dark'" :disabled="loginLoading" @click="login">
+          Sign in with the password
         </button>
+        </template>
       </div>
     </div>
 
